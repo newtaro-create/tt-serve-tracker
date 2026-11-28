@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>卓球部 6コースサーブ練習記録</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --border: #cbd5e1;
+    --text: #0f172a; --muted: #64748b;
+    --court: #1e40af; --court-dark: #172554; --court-line: #ffffff;
+    --ok: #16a34a; --ok-bg: #dcfce7;
+    --ng: #dc2626; --ng-bg: #fee2e2;
+    --accent: #2563eb;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif; background: var(--bg); color: var(--text); }
+  header { background: #0f172a; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .pill-offline { background: #0f766e; color: #ccfbf1; font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+  .nav-tabs { display: flex; gap: 6px; }
+  .nav-tabs button { border: 1px solid #334155; background: #1e293b; color: #cbd5e1; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .nav-tabs button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  main { max-width: 1080px; margin: 14px auto; padding: 0 12px 40px; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .meta-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; align-items: end; }
+  .field { min-width: 0; }
+  .field label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
+  .summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; text-align: center; }
+  .kpi .lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .kpi .val { font-size: 24px; font-weight: 800; color: var(--text); margin-top: 2px; }
+  .kpi .val.rate { color: var(--accent); }
+
+  /* Table Tennis Court */
+  .court-wrap { background: var(--court-dark); padding: 10px; border-radius: 14px; border: 3px solid #0f172a; }
+  .net-bar { background: repeating-linear-gradient(90deg, #e2e8f0 0 6px, #475569 6px 12px); height: 10px; border-radius: 4px; margin-top: 10px; position: relative; }
+  .net-label { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+  .court-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--court); padding: 8px; border: 3px solid var(--court-line); border-radius: 6px; }
+  @media (max-width: 680px) { .court-grid { grid-template-columns: 1fr; } }
+
+  .course-card { background: rgba(255,255,255,.96); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; border: 2px solid transparent; }
+  .course-card.complete { border-color: var(--ok); background: #f0fdf4; }
+  .course-head { display: flex; justify-content: space-between; align-items: center; }
+  .course-name { font-size: 15px; font-weight: 800; color: #0f172a; }
+  .course-stat { font-size: 14px; font-weight: 800; color: var(--accent); }
+  .dots-row { display: flex; flex-wrap: wrap; gap: 4px; min-height: 16px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #cbd5e1; background: #fff; font-size: 9px; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  .dot.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .dot.ng { background: var(--ng); border-color: var(--ng); color: #fff; }
+  .tap-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+  .btn-tap { border: none; border-radius: 8px; padding: 14px 6px; font-size: 15px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+  .btn-tap:active { transform: scale(0.97); }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .btn-ng { background: var(--ng); color: #fff; }
+  .btn-undo { background: #e2e8f0; color: #334155; padding: 10px 10px; font-size: 13px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; }
+
+  .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-top: 14px; }
+  .btn { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.danger { background: var(--ng); color: #fff; border-color: var(--ng); }
+
+  .hidden { display: none !important; }
+  .chart-box { width: 100%; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+  th { background: #f8fafc; font-weight: 700; color: var(--muted); }
+  .bar-wrap { background: #e2e8f0; height: 10px; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+  .bar-fill { background: var(--accent); height: 100%; border-radius: 999px; transition: width .2s; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 999; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏓 6コースサーブ練習記録 <span class="pill-offline">完全オフライン・自動保存</span></h1>
+  <div class="nav-tabs">
+    <button id="tabPractice" class="active" type="button">練習入力</button>
+    <button id="tabHistory" type="button">成長グラフ・履歴</button>
+  </div>
+</header>
+
+<main>
+  <!-- 練習入力画面 -->
+  <section id="viewPractice">
+    <div class="panel">
+      <div class="meta-row">
+        <div class="field">
+          <label for="playerName">選手名</label>
+          <input id="playerName" type="text" list="playerList" placeholder="例：田中 太郎" value="選手A">
+          <datalist id="playerList"></datalist>
+        </div>
+        <div class="field">
+          <label for="serveType">サーブの種類</label>
+          <select id="serveType">
+            <option value="下回転サーブ">下回転サーブ</option>
+            <option value="横回転サーブ">横回転サーブ</option>
+            <option value="横下回転サーブ">横下回転サーブ</option>
+            <option value="ナックルサーブ">ナックルサーブ</option>
+            <option value="YGサーブ">YGサーブ</option>
+            <option value="巻き込みサーブ">巻き込みサーブ</option>
+            <option value="ロングサーブ">ロングサーブ</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="practiceDate">練習日</label>
+          <input id="practiceDate" type="date">
+        </div>
+        <div class="field">
+          <label for="targetPerCourse">1コース目標本数</label>
+          <select id="targetPerCourse">
+            <option value="10" selected>10本（計60本）</option>
+            <option value="5">5本（計30本）</option>
+            <option value="20">20本（計120本）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-strip">
+      <div class="kpi"><div class="lbl">合計成功数</div><div class="val" id="kpiOk">0 / 60</div></div>
+      <div class="kpi"><div class="lbl">総合成功率</div><div class="val rate" id="kpiRate">0.0%</div></div>
+      <div class="kpi"><div class="lbl">残り本数</div><div class="val" id="kpiRemain">60本</div></div>
+      <div class="kpi"><div class="lbl">得意コース</div><div class="val" id="kpiBest" style="font-size:17px;line-height:30px;">―</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="court-wrap">
+        <div style="text-align:center;color:#cbd5e1;font-size:11px;font-weight:700;margin-bottom:6px;">▲ 相手エンドライン側（奥・ロング） ▲</div>
+        <div class="court-grid" id="courtGrid"></div>
+        <div class="net-bar"><span class="net-label">▼ ネット側（手前・自分側） ▼</span></div>
+      </div>
+      <div class="actions-bar">
+        <button id="btnReset" class="btn" type="button">🔄 入力をリセット</button>
+        <button id="btnSave" class="btn primary" type="button">💾 この記録を保存する</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 成長グラフ・履歴画面 -->
+  <section id="viewHistory" class="hidden">
+    <div class="panel">
+      <div class="meta-row">
+        <div class="field">
+          <label for="filterPlayer">選手で絞り込み</label>
+          <select id="filterPlayer"><option value="ALL">すべての選手</option></select>
+        </div>
+        <div class="field">
+          <label for="filterServe">サーブ種別で絞り込み</label>
+          <select id="filterServe"><option value="ALL">すべてのサーブ</option></select>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnExportCsv" class="btn" type="button">📤 CSV出力</button>
+          <button id="btnExportJson" class="btn" type="button">💾 バックアップ</button>
+          <button id="btnImportJson" class="btn" type="button">📥 復元</button>
+          <input id="importFile" type="file" accept=".json" class="hidden">
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin:0 0 10px;font-size:15px;">📈 成功率の推移グラフ</h2>
+      <div id="chartBox" class="chart-box"></div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin:0 0 10px;font-size:15px;">🎯 コース別 通算成功率</h2>
+      <div id="courseAvgGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;"></div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin:0 0 10px;font-size:15px;">📋 保存済みの練習履歴</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th><th>選手</th><th>サーブ</th>
+              <th>バック前</th><th>ミドル前</th><th>フォア前</th>
+              <th>バック奥</th><th>ミドル奥</th><th>フォア奥</th>
+              <th>合計</th><th>成功率</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const STORAGE_KEY = "tt_serve_6course_records_v1";
+const COURSES = [
+  { id: "back_long",  name: "バック奥", pos: "ロング" },
+  { id: "mid_long",   name: "ミドル奥", pos: "ロング" },
+  { id: "fore_long",  name: "フォア奥", pos: "ロング" },
+  { id: "back_short", name: "バック前", pos: "ショート" },
+  { id: "mid_short",  name: "ミドル前", pos: "ショート" },
+  { id: "fore_short", name: "フォア前", pos: "ショート" },
+];
+
+let current = {};
+let records = [];
+let resetArmed = false;
+let deleteArmedId = null;
+
+function initCurrent() {
+  current = {};
+  COURSES.forEach(c => { current[c.id] = []; });
+}
+
+function loadRecords() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    records = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(records)) records = [];
+  } catch (e) {
+    records = [];
+  }
+}
+
+function saveRecordsToStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function getTarget() {
+  return Number(document.getElementById("targetPerCourse").value) || 10;
+}
+
+function renderCourt() {
+  const grid = document.getElementById("courtGrid");
+  const target = getTarget();
+  grid.innerHTML = "";
+
+  COURSES.forEach(c => {
+    const arr = current[c.id];
+    const okCount = arr.filter(v => v === 1).length;
+    const totalCount = arr.length;
+    const rate = totalCount > 0 ? ((okCount / totalCount) * 100).toFixed(0) : "0";
+    const isDone = totalCount >= target;
+
+    const card = document.createElement("div");
+    card.className = "course-card" + (isDone ? " complete" : "");
+
+    const dots = [];
+    for (let i = 0; i < Math.max(target, totalCount); i++) {
+      if (i < arr.length) {
+        dots.push(arr[i] === 1 ? '<span class="dot ok">○</span>' : '<span class="dot ng">×</span>');
+      } else {
+        dots.push('<span class="dot"></span>');
+      }
+    }
+
+    card.innerHTML = `
+      <div class="course-head">
+        <span class="course-name">${c.name}</span>
+        <span class="course-stat">${okCount}/${totalCount} (${rate}%)</span>
+      </div>
+      <div class="dots-row">${dots.join("")}</div>
+      <div class="tap-row">
+        <button class="btn-tap btn-ok" data-course="${c.id}" data-val="1" type="button">○ 成功</button>
+        <button class="btn-tap btn-ng" data-course="${c.id}" data-val="0" type="button">× ミス</button>
+        <button class="btn-undo" data-undo="${c.id}" type="button">↩</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  updatePracticeKPI();
+}
+
+function updatePracticeKPI() {
+  const target = getTarget();
+  const maxTotal = target * COURSES.length;
+  let totalOk = 0;
+  let totalDone = 0;
+  let bestName = "―";
+  let bestRate = -1;
+
+  COURSES.forEach(c => {
+    const arr = current[c.id];
+    const ok = arr.filter(v => v === 1).length;
+    totalOk += ok;
+    totalDone += arr.length;
+    if (arr.length > 0) {
+      const r = ok / arr.length;
+      if (r > bestRate) {
+        bestRate = r;
+        bestName = `${c.name} (${Math.round(r * 100)}%)`;
+      }
+    }
+  });
+
+  const rate = totalDone > 0 ? ((totalOk / totalDone) * 100).toFixed(1) : "0.0";
+  const remain = Math.max(0, maxTotal - totalDone);
+  document.getElementById("kpiOk").textContent = `${totalOk} / ${totalDone || maxTotal}`;
+  document.getElementById("kpiRate").textContent = `${rate}%`;
+  document.getElementById("kpiRemain").textContent = `${remain}本`;
+  document.getElementById("kpiBest").textContent = bestName;
+}
+
+document.getElementById("courtGrid").addEventListener("click", (e) => {
+  const tapBtn = e.target.closest("[data-course]");
+  if (tapBtn) {
+    const id = tapBtn.dataset.course;
+    const val = Number(tapBtn.dataset.val);
+    current[id].push(val);
+    resetArmed = false;
+    document.getElementById("btnReset").textContent = "🔄 入力をリセット";
+    renderCourt();
+    return;
+  }
+  const undoBtn = e.target.closest("[data-undo]");
+  if (undoBtn) {
+    const id = undoBtn.dataset.undo;
+    if (current[id].length > 0) {
+      current[id].pop();
+      renderCourt();
+    }
+  }
+});
+
+document.getElementById("targetPerCourse").addEventListener("change", renderCourt);
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  if (!resetArmed) {
+    resetArmed = true;
+    document.getElementById("btnReset").textContent = "もう一度押すとリセット確定";
+    setTimeout(() => {
+      resetArmed = false;
+      document.getElementById("btnReset").textContent = "🔄 入力をリセット";
+    }, 3000);
+    return;
+  }
+  resetArmed = false;
+  document.getElementById("btnReset").textContent = "🔄 入力をリセット";
+  initCurrent();
+  renderCourt();
+  showToast("入力をリセットしました");
+});
+
+document.getElementById("btnSave").addEventListener("click", () => {
+  let totalDone = 0;
+  let totalOk = 0;
+  const courseStats = {};
+  COURSES.forEach(c => {
+    const arr = current[c.id];
+    const ok = arr.filter(v => v === 1).length;
+    totalDone += arr.length;
+    totalOk += ok;
+    courseStats[c.id] = { ok, total: arr.length };
+  });
+
+  if (totalDone === 0) {
+    showToast("まだ1本も記録されていません");
+    return;
+  }
+
+  const player = document.getElementById("playerName").value.trim() || "未入力";
+  const serve = document.getElementById("serveType").value;
+  const date = document.getElementById("practiceDate").value || new Date().toISOString().slice(0, 10);
+  const rate = Number(((totalOk / totalDone) * 100).toFixed(1));
+
+  records.push({
+    id: "rec_" + Date.now(),
+    date,
+    player,
+    serve,
+    courses: courseStats,
+    totalOk,
+    totalDone,
+    rate
+  });
+
+  const saved = saveRecordsToStorage();
+  updatePlayerDatalist();
+  showToast(saved ? `保存しました（${player} / ${rate}%）` : "メモリに保存しました");
+  initCurrent();
+  renderCourt();
+});
+
+function updatePlayerDatalist() {
+  const players = Array.from(new Set(records.map(r => r.player))).sort();
+  document.getElementById("playerList").innerHTML = players.map(p => `<option value="${escapeHtml(p)}">`).join("");
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function switchTab(tab) {
+  const isPractice = tab === "practice";
+  document.getElementById("tabPractice").classList.toggle("active", isPractice);
+  document.getElementById("tabHistory").classList.toggle("active", !isPractice);
+  document.getElementById("viewPractice").classList.toggle("hidden", !isPractice);
+  document.getElementById("viewHistory").classList.toggle("hidden", isPractice);
+  if (!isPractice) renderHistoryView();
+}
+
+document.getElementById("tabPractice").addEventListener("click", () => switchTab("practice"));
+document.getElementById("tabHistory").addEventListener("click", () => switchTab("history"));
+
+function renderHistoryView() {
+  const pSel = document.getElementById("filterPlayer");
+  const sSel = document.getElementById("filterServe");
+  const curP = pSel.value;
+  const curS = sSel.value;
+
+  const players = Array.from(new Set(records.map(r => r.player))).sort();
+  const serves = Array.from(new Set(records.map(r => r.serve))).sort();
+  pSel.innerHTML = `<option value="ALL">すべての選手</option>` + players.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+  sSel.innerHTML = `<option value="ALL">すべてのサーブ</option>` + serves.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+  if (players.includes(curP)) pSel.value = curP;
+  if (serves.includes(curS)) sSel.value = curS;
+
+  const filtered = records.filter(r =>
+    (pSel.value === "ALL" || r.player === pSel.value) &&
+    (sSel.value === "ALL" || r.serve === sSel.value)
+  ).sort((a, b) => a.date.localeCompare(b.date));
+
+  renderSvgChart(filtered);
+  renderCourseAverages(filtered);
+  renderHistoryTable(filtered.slice().reverse());
+}
+
+document.getElementById("filterPlayer").addEventListener("change", renderHistoryView);
+document.getElementById("filterServe").addEventListener("change", renderHistoryView);
+
+function renderSvgChart(list) {
+  const box = document.getElementById("chartBox");
+  if (!list.length) {
+    box.innerHTML = `<p style="color:#64748b;font-size:13px;margin:8px 0;">まだ保存された記録がありません。「練習入力」タブでサーブを記録して保存すると、ここに成長グラフが表示されます。</p>`;
+    return;
+  }
+
+  const W = Math.max(560, list.length * 64 + 80);
+  const H = 220;
+  const padL = 44, padR = 24, padT = 20, padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const pts = list.map((r, i) => {
+    const x = list.length === 1 ? padL + plotW / 2 : padL + (i / (list.length - 1)) * plotW;
+    const y = padT + plotH - (r.rate / 100) * plotH;
+    return { x, y, r };
+  });
+
+  const gridLines = [0, 25, 50, 75, 100].map(v => {
+    const y = padT + plotH - (v / 100) * plotH;
+    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <text x="${padL - 6}" y="${y + 4}" font-size="10" fill="#64748b" text-anchor="end">${v}%</text>`;
+  }).join("");
+
+  const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const dots = pts.map(p => `
+    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="#2563eb" stroke="#fff" stroke-width="2"/>
+    <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">${p.r.rate}%</text>
+    <text x="${p.x.toFixed(1)}" y="${H - 12}" font-size="10" fill="#64748b" text-anchor="middle">${p.r.date.slice(5)}</text>
+  `).join("");
+
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;">
+    ${gridLines}
+    ${pts.length > 1 ? `<polyline fill="none" stroke="#2563eb" stroke-width="3" points="${poly}"/>` : ""}
+    ${dots}
+  </svg>`;
+}
+
+function renderCourseAverages(list) {
+  const grid = document.getElementById("courseAvgGrid");
+  if (!list.length) { grid.innerHTML = ""; return; }
+  grid.innerHTML = COURSES.map(c => {
+    let ok = 0, tot = 0;
+    list.forEach(r => {
+      const cs = r.courses && r.courses[c.id];
+      if (cs) { ok += cs.ok; tot += cs.total; }
+    });
+    const rate = tot > 0 ? ((ok / tot) * 100).toFixed(1) : "0.0";
+    return `<div class="kpi" style="text-align:left;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;">
+        <span>${c.name}</span><span>${rate}% (${ok}/${tot})</span>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${rate}%"></div></div>
+    </div>`;
+  }).join("");
+}
+
+function renderHistoryTable(list) {
+  const tbody = document.getElementById("historyBody");
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="12" style="color:#64748b;">記録がありません</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(r => {
+    const cells = COURSES.map(c => {
+      const cs = (r.courses && r.courses[c.id]) || { ok: 0, total: 0 };
+      return `<td>${cs.ok}/${cs.total}</td>`;
+    }).join("");
+    const armLabel = deleteArmedId === r.id ? "確定削除" : "削除";
+    const armCls = deleteArmedId === r.id ? "btn danger" : "btn";
+    return `<tr>
+      <td>${escapeHtml(r.date)}</td>
+      <td>${escapeHtml(r.player)}</td>
+      <td>${escapeHtml(r.serve)}</td>
+      ${cells}
+      <td><strong>${r.totalOk}/${r.totalDone}</strong></td>
+      <td><strong style="color:#2563eb;">${r.rate}%</strong></td>
+      <td><button class="${armCls}" data-del="${r.id}" style="padding:4px 8px;font-size:12px;" type="button">${armLabel}</button></td>
+    </tr>`;
+  }).join("");
+}
+
+document.getElementById("historyBody").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-del]");
+  if (!btn) return;
+  const id = btn.dataset.del;
+  if (deleteArmedId !== id) {
+    deleteArmedId = id;
+    renderHistoryView();
+    setTimeout(() => { if (deleteArmedId === id) { deleteArmedId = null; renderHistoryView(); } }, 3000);
+    return;
+  }
+  records = records.filter(r => r.id !== id);
+  deleteArmedId = null;
+  saveRecordsToStorage();
+  renderHistoryView();
+  showToast("記録を削除しました");
+});
+
+document.getElementById("btnExportCsv").addEventListener("click", () => {
+  const header = ["日付", "選手名", "サーブ", ...COURSES.map(c => c.name + "(成功)"), ...COURSES.map(c => c.name + "(試数)"), "合計成功", "合計試数", "成功率(%)"];
+  const rows = records.map(r => [
+    r.date, r.player, r.serve,
+    ...COURSES.map(c => (r.courses[c.id] || {}).ok ?? 0),
+    ...COURSES.map(c => (r.courses[c.id] || {}).total ?? 0),
+    r.totalOk, r.totalDone, r.rate
+  ]);
+  const csv = "\uFEFF" + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+  a.download = `卓球サーブ記録_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+});
+
+document.getElementById("btnExportJson").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: "application/json" }));
+  a.download = `卓球サーブ記録バックアップ_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+});
+
+document.getElementById("btnImportJson").addEventListener("click", () => {
+  document.getElementById("importFile").click();
+});
+
+document.getElementById("importFile").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const parsed = JSON.parse(await f.text());
+    if (Array.isArray(parsed)) {
+      const existingIds = new Set(records.map(r => r.id));
+      let added = 0;
+      parsed.forEach(item => {
+        if (item && item.id && !existingIds.has(item.id)) {
+          records.push(item);
+          added++;
+        }
+      });
+      saveRecordsToStorage();
+      updatePlayerDatalist();
+      renderHistoryView();
+      showToast(`${added}件の記録を復元・統合しました`);
+    }
+  } catch (err) {
+    showToast("JSONファイルの読み込みに失敗しました");
+  }
+  e.target.value = "";
+});
+
+document.getElementById("practiceDate").value = new Date().toISOString().slice(0, 10);
+initCurrent();
+loadRecords();
+updatePlayerDatalist();
+renderCourt();
+</script>
+</body>
+</html>
